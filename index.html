@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPVPICK — 부품 조합, 사기 전에 호환성부터 확인하세요</title>
+<meta name="description" content="FPV 드론 부품 조합의 마운트·셀 수·커넥터·영상 시스템 호환성을 자동 검사합니다. 전문 리뷰 요약과 원문 링크, 실판매량 기반 랭킹, 한국 규제 가이드까지 한곳에서.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FPVPICK">
+<meta property="og:title" content="FPVPICK — 부품 조합, 사기 전에 호환성부터 확인하세요">
+<meta property="og:description" content="FPV 드론 부품 조합의 마운트·셀 수·커넥터·영상 시스템 호환성을 자동 검사합니다. 전문 리뷰 요약과 원문 링크, 실판매량 기반 랭킹, 한국 규제 가이드까지 한곳에서.">
+<meta property="og:url" content="https://fpvpick.kr/index.html">
+<meta property="og:image" content="https://fpvpick.kr/img/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3686513388319620" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css?v=20260804">
+<script>(function(){try{var t=localStorage.getItem('fpvpick_theme');if(!t)t=matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+
+<main>
+  <section class="hero wrap">
+    <h1>부품 하나 잘못 골라<br><span class="hl">기체를 잃기 전에.</span></h1>
+    <p class="sub">조합을 짜면 <b>마운트 · 셀 수 · 커넥터 · 영상 시스템</b>을 자동으로 검사해<br class="br-md">사기 전에 실수를 잡아드립니다.</p>
+    <div class="hero-search">
+      <input id="q" type="search" placeholder="부품 검색 — 예: 2207, SpeedyBee, ELRS, iFlight…">
+      <button class="go" onclick="doSearch()">검색</button>
+    </div>
+    <div class="hero-quick">
+      <a href="builder.html">🛠️ 내 조합 만들기</a>
+      <a href="builds.html">🗂️ 조합 갤러리</a>
+      <a href="ranking.html?cat=motor">🌀 모터 랭킹</a>
+      <a href="ranking.html?cat=frame">🛠️ 프레임 랭킹</a>
+      <a href="guide.html">📖 한국 FPV 입문 가이드</a>
+    </div>
+    <div class="stat-bar" id="statBar"></div>
+  </section>
+
+  <!-- ── 핵심 차별점: 호환성 검사를 홈에서 직접 체험 ── -->
+  <section class="section wrap">
+    <div class="section-head">
+      <h2>⚡ 호환성 검사, 3초 만에</h2>
+      <a class="more" href="builder.html">10개 슬롯 전체로 짜기 →</a>
+    </div>
+    <div class="live-check">
+      <div class="lc-inputs">
+        <label>🛠️ 프레임<select id="lcFrame" onchange="runLive()"></select></label>
+        <label>🌀 모터<select id="lcMotor" onchange="runLive()"></select></label>
+        <label>🔋 배터리<select id="lcBattery" onchange="runLive()"></select></label>
+        <p class="lc-hint">보여드리려고 <b>일부러 안 맞는 조합</b>을 넣어뒀습니다. 부품을 바꿔보세요 — 바뀔 때마다 즉시 다시 검사합니다.</p>
+      </div>
+      <div class="lc-result">
+        <div class="lc-verdict" id="lcVerdict"></div>
+        <ul class="compat-list" id="lcList"></ul>
+        <a class="btn primary big" id="lcGo" href="builder.html">이 조합으로 빌더에서 계속하기 →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <div class="section-head">
+      <h2>🏆 검증된 추천 조합</h2>
+      <a class="more" href="builds.html">인치·셀·성격으로 골라보기 →</a>
+    </div>
+    <div class="grid cols-3" id="buildGrid"></div>
+  </section>
+
+  <!-- ── 실제 사고 사례 → 우리가 잡는 규칙 ── -->
+  <section class="section wrap">
+    <div class="section-head">
+      <h2>💥 이런 실수, 결제 전에 막습니다</h2>
+      <a class="more" href="guide.html">부품 선택 가이드 →</a>
+    </div>
+    <div class="grid cols-3">
+      <div class="card mistake-card">
+        <span class="m-tag">모터 체급</span>
+        <h3>5인치인데 7인치용 저KV 모터가 딸려옵니다</h3>
+        <p>나사 구멍이 같아서 그냥 장착됩니다. 그래서 5인치에 1300KV 같은 장거리용 모터를 사고도 모르는 경우가 많습니다.</p>
+        <span class="m-rule">✓ 모터 설계 프롭·KV ↔ 프레임 체급 대조</span>
+      </div>
+      <div class="card mistake-card">
+        <span class="m-tag">조종기 ↔ 수신기</span>
+        <h3>크로스파이어 수신기는 ELRS 조종기에 안 붙습니다</h3>
+        <p>프로토콜이 다르면 바인딩 자체가 안 됩니다. 모듈 베이가 있으면 모듈을 더 사서 해결되지만, 없으면 답이 없습니다.</p>
+        <span class="m-rule">✓ 프로토콜·대역 일치 + 모듈 필요 여부까지</span>
+      </div>
+      <div class="card mistake-card">
+        <span class="m-tag">영상 시스템</span>
+        <h3>DJI · Walksnail · HDZero는 서로 안 맞습니다</h3>
+        <p>세 디지털 시스템은 상호 완전 비호환입니다. VTX와 고글을 다른 브랜드로 사면 수십만 원이 그대로 잠깁니다.</p>
+        <span class="m-rule">✓ VTX ↔ 고글 브랜드·시스템 일치 확인</span>
+      </div>
+      <div class="card mistake-card">
+        <span class="m-tag">ESC 용량</span>
+        <h3>ESC가 애매하면 풀스로틀에서 탑니다</h3>
+        <p>기체가 실제로 뽑는 전류를 프롭·셀 수로 계산해, ESC와 AIO 내장 ESC가 감당 가능한지 봅니다. 과사양이면 그것도 알려드립니다.</p>
+        <span class="m-rule">✓ 요구 전류 추정 ↔ ESC·AIO 정격 대조</span>
+      </div>
+      <div class="card mistake-card">
+        <span class="m-tag">커넥터 용량</span>
+        <h3>XT30을 6S 5인치에 쓰면 녹아서 전원이 끊깁니다</h3>
+        <p>XT30은 연속 30A급. 6S 5인치는 40A 이상을 뽑습니다. 공중에서 끊기면 그대로 추락입니다.</p>
+        <span class="m-rule">✓ 예상 전류 ↔ 배터리 커넥터 규격 대조</span>
+      </div>
+      <div class="card mistake-card">
+        <span class="m-tag">셀 수 초과</span>
+        <h3>정격을 넘긴 배터리 = 연기 한 줌</h3>
+        <p>2S용 FC에 6S를 물리면 캐패시터와 FET가 그대로 탑니다. 커뮤니티에서 'magic smoke'라 부를 만큼 흔한 사고입니다.</p>
+        <span class="m-rule">✓ 배터리 셀 수 ↔ 모터·ESC·FC 정격 대조</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap" id="adTop"></section>
+
+  <!-- ── 후기 집계: 어디에도 없는 기능 ── -->
+  <section class="section wrap">
+    <div class="section-head">
+      <h2>💬 후기는 흩어져 있습니다. 여기서 모아 봅니다</h2>
+      <a class="more" href="ranking.html">부품별 후기 보기 →</a>
+    </div>
+    <div class="src-strip" id="srcStrip"></div>
+    <div class="grid cols-3" id="reviewGrid"></div>
+  </section>
+
+  <section class="section wrap">
+    <div class="section-head">
+      <h2>🔥 인기 부품</h2>
+      <a class="more" href="ranking.html">전체 랭킹 →</a>
+    </div>
+    <div class="grid cols-4" id="hotGrid"></div>
+  </section>
+
+  <section class="section wrap">
+    <div class="section-head">
+      <h2>📉 지금 가격 떨어진 부품</h2>
+      <a class="more" href="ranking.html">전체 부품 가격 보기 →</a>
+    </div>
+    <div class="grid cols-4" id="dropGrid"></div>
+  </section>
+
+  <!-- ── 한국 규제: 해외 서비스가 구조적으로 못 만드는 영역 ── -->
+  <section class="section wrap">
+    <div class="section-head">
+      <h2>🇰🇷 한국에서 시작하기 전에</h2>
+      <a class="more" href="guide.html">전체 가이드 →</a>
+    </div>
+    <div class="reg-promo">
+      <div class="reg-lead">
+        <p><b>250g.</b> 배터리 포함 무게가 이 기준을 넘으면 <b>4종 조종자격</b>이 필요하고, 2kg을 넘으면 기체 신고까지 해야 합니다. 부품을 다 고른 뒤에 알면 늦습니다.</p>
+        <p class="reg-sub">4종 자격은 온라인 교육(약 6시간)만 이수하면 됩니다. 자격 기준·비행 승인·해외직구 요령을 가이드에 정리해 뒀습니다.</p>
+        <div class="reg-cta">
+          <a class="btn primary" href="guide.html">📖 자격·규제 가이드 보기</a>
+          <a class="btn" href="builds.html">입문용 조합 보기</a>
+        </div>
+      </div>
+      <div class="reg-links" id="regLinks"></div>
+    </div>
+  </section>
+
+  <!-- ── 포지셔닝: 왜 이 사이트여야 하는가 ── -->
+  <section class="section wrap">
+    <div class="section-head">
+      <h2>🤔 이미 있는 사이트들과 뭐가 다른가요</h2>
+    </div>
+    <div class="table-scroll">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>기능</th>
+            <th>RotorBuilds</th>
+            <th>DIYFPV</th>
+            <th>QuadPartPicker</th>
+            <th class="us">FPVPICK</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>부품 호환성 자동 검사</td><td class="no">✕</td><td class="no">✕ <small>배선 그림만</small></td><td class="partial">△ <small>빌더 점검 중</small></td><td class="us yes">✓ <small>15가지 규칙</small></td></tr>
+          <tr><td>가입 없이 바로 사용</td><td class="yes">✓</td><td class="no">✕ <small>빌더 로그인 필수</small></td><td class="yes">✓</td><td class="us yes">✓</td></tr>
+          <tr><td>여러 스토어 가격 비교</td><td class="partial">△</td><td class="yes">✓</td><td class="yes">✓</td><td class="us yes">✓ <small>알리·직영·국내</small></td></tr>
+          <tr><td>90일 가격 추이 그래프</td><td class="no">✕ <small>최초 등록일만</small></td><td class="no">✕</td><td class="no">✕</td><td class="us yes">✓</td></tr>
+          <tr><td>부품 랭킹 · 평점</td><td class="no">✕</td><td class="no">✕</td><td class="no">✕</td><td class="us yes">✓</td></tr>
+          <tr><td>유튜브·레딧·카페 후기 집계</td><td class="no">✕</td><td class="no">✕</td><td class="no">✕</td><td class="us yes">✓</td></tr>
+          <tr><td>한국어 · 한국 규제 가이드</td><td class="no">✕</td><td class="no">✕</td><td class="no">✕</td><td class="us yes">✓</td></tr>
+          <tr><td>유저 빌드 아카이브</td><td class="yes">✓ <small>4,500+</small></td><td class="partial">△</td><td class="partial">△</td><td class="us no">✕ <small>준비 중</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="compare-note">
+      <b>2026년 7월 21일 각 사이트를 직접 열어 확인한 결과</b>입니다. 경쟁 서비스는 계속 바뀌므로, 중요한 판단은 직접 확인해 보시길 권합니다.
+      <br>특히 <b>RotorBuilds는 2026년 7월 14일 사이트를 전면 재구축</b>했습니다(다크 모드, 검색 개선, 가격 수집 개선, 광고 제거). 위 표에서 ✕로 표시한 항목도 곧 달라질 수 있습니다.
+      <br><b>솔직히 말하면</b>, 10년간 쌓인 유저 빌드 수는 RotorBuilds가 압도적이고, 취급 부품 수는 DIYFPV가 훨씬 많습니다. 저희가 더 나은 건 <b>사기 전에 실수를 잡아주는 것</b>, <b>한국 규제·가격·후기</b>, 그리고 <b>가입 없이 전부 쓸 수 있다는 것</b>뿐입니다.
+    </p>
+  </section>
+
+  <section class="section wrap">
+    <div class="product-teaser" style="max-width:560px;margin:0 auto;text-align:center">
+      <span class="pt-tag">SUPPORT</span>
+      <h3>☕ FPVPICK 후원하기</h3>
+      <p>후원금은 <b>서버비·유지비</b>로 사용하며 가격 추적 부품을 더 넓게 유지하는 데 보태집니다. 팁은 수수료 0%로 전달됩니다.</p>
+      <div class="pt-price">₩3,000~</div>
+      <button class="btn primary" onclick="App.kofi()">Ko-fi로 후원</button>
+    </div>
+  </section>
+</main>
+
+<script src="assets/config.js?v=20260804"></script>
+<script src="assets/app.js?v=20260804"></script>
+<script>
+App.shell('home');
+
+function doSearch() {
+  const q = document.getElementById('q').value.trim();
+  location.href = 'ranking.html' + (q ? '?q=' + encodeURIComponent(q) : '');
+}
+document.getElementById('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+
+/* ── 홈 라이브 호환성 체크 ── */
+const LC = { frame: [], motor: [], battery: [] };
+
+function runLive() {
+  const pick = (id) => App.byId(document.getElementById(id).value);
+  const P = {};
+  const f = pick('lcFrame'), m = pick('lcMotor'), b = pick('lcBattery');
+  if (f) P.frame = f; if (m) P.motor = m; if (b) P.battery = b;
+
+  const ICO = { ok: '✅', warn: '⚠️', err: '❌', tip: '💡' };
+  /* 3칸짜리 맛보기라 '필수 부품 누락' 경고(code:'missing')는 여기선 제외 — 항상 떠서 '통과'가 불가능해진다 */
+  const res = App.compatCheck(P).filter((r) => !/선택하면/.test(r.m) && r.code !== 'missing');
+  const n = (lv) => res.filter((r) => r.lv === lv).length;
+  const errs = n('err'), warns = n('warn'), tips = n('tip');
+
+  const verdict = document.getElementById('lcVerdict');
+  if (errs) {
+    verdict.className = 'lc-verdict err';
+    verdict.innerHTML = `<b>❌ 이대로 사면 안 됩니다</b><span>맞지 않는 항목 ${errs}건${warns ? ` · 주의 ${warns}건` : ''}</span>`;
+  } else if (warns) {
+    verdict.className = 'lc-verdict warn';
+    verdict.innerHTML = `<b>⚠️ 살 수는 있지만 확인하세요</b><span>주의 ${warns}건${tips ? ` · 아쉬운 점 ${tips}건` : ''}</span>`;
+  } else if (tips) {
+    verdict.className = 'lc-verdict tip';
+    verdict.innerHTML = `<b>💡 되긴 하는데 애매합니다</b><span>더 나은 선택이 있는 항목 ${tips}건</span>`;
+  } else {
+    verdict.className = 'lc-verdict ok';
+    verdict.innerHTML = `<b>✅ 함께 써도 문제없습니다</b><span>검사 ${res.length}항목 모두 통과</span>`;
+  }
+
+  const ORD = { err: 0, warn: 1, tip: 2, ok: 3 };
+  document.getElementById('lcList').innerHTML = [...res].sort((a, b) => ORD[a.lv] - ORD[b.lv])
+    .map((r) => `<li class="${r.lv}">${ICO[r.lv]} ${App.esc(r.m)}</li>`).join('');
+
+  /* 선택한 부품을 그대로 빌더로 넘긴다 */
+  const q = Object.entries(P).map(([cat, p]) => cat + ':' + p.id).join(',');
+  document.getElementById('lcGo').href = 'builder.html' + (q ? '?p=' + encodeURIComponent(q) : '');
+}
+
+/* 기본값은 실제로 안 맞는 조합을 골라, 검사기가 무엇을 잡아주는지 바로 보이게 한다 */
+function seedLiveDemo() {
+  let seed = null;
+  for (const f of LC.frame) {
+    for (const m of LC.motor) {
+      if (m.spec.mount !== f.spec.motor_mount) { seed = { f, m }; break; }
+    }
+    if (seed) break;
+  }
+  if (!seed) seed = { f: LC.frame[0], m: LC.motor[0] };
+  /* 배터리는 모터 정격을 벗어나는 것이 있으면 그것으로 — 없으면 첫 번째 */
+  const outOfRange = LC.battery.find((b) =>
+    seed.m.spec.cells_min != null && (b.spec.cells < seed.m.spec.cells_min || b.spec.cells > seed.m.spec.cells_max));
+  document.getElementById('lcFrame').value = seed.f.id;
+  document.getElementById('lcMotor').value = seed.m.id;
+  document.getElementById('lcBattery').value = (outOfRange || LC.battery[0]).id;
+}
+
+App.load().then(({ parts, builds, reviews }) => {
+  /* 히어로 통계 */
+  document.getElementById('statBar').innerHTML = [
+    [parts.length + '개', '가격 추적 부품'],
+    ['15가지', '호환성 검사 규칙'],
+    [builds.length + '개', '검증된 추천 조합'],
+    [reviews.length + '건', '전문 리뷰 요약'],
+  ].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+
+  /* 라이브 체크 셀렉트 채우기 */
+  for (const cat of ['frame', 'motor', 'battery']) {
+    LC[cat] = parts.filter((p) => p.category === cat);
+    const sel = document.getElementById('lc' + cat[0].toUpperCase() + cat.slice(1));
+    sel.innerHTML = LC[cat].map((p) =>
+      `<option value="${p.id}">${App.esc(p.name)} — ${App.esc(App.specLine(p))}</option>`).join('');
+  }
+  seedLiveDemo();
+  runLive();
+
+  /* 추천 조합 상위 6 — 갤러리와 동일한 App.buildCard를 써서 가격·배지가 완전히 일치하게 한다 */
+  const topBuilds = [...builds].sort((a, b) => b.score.overall - a.score.overall).slice(0, 6);
+  document.getElementById('buildGrid').innerHTML = topBuilds.map((b) => App.buildCard(b)).join('');
+
+  /* 후기 출처 분포 + 최신 후기 3건 */
+  const bySrc = {};
+  for (const r of reviews) bySrc[r.source] = (bySrc[r.source] || 0) + 1;
+  document.getElementById('srcStrip').innerHTML = Object.entries(bySrc)
+    .sort((a, b) => b[1] - a[1])
+    .map(([s, n]) => `<span class="src-badge ${s}">${App.SRC_KO[s]} ${n}건</span>`).join('')
+    + '<span class="src-note">한 부품을 사려고 리뷰 사이트를 일일이 뒤지는 대신, 부품 페이지 한 곳에서 결론만 봅니다 — 원문 링크 포함.</span>';
+
+  const recent = [...reviews].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 3);
+  document.getElementById('reviewGrid').innerHTML = recent.map((r) => {
+    const p = App.byId(r.part_id);
+    return `<a class="card review-peek" href="part.html?id=${r.part_id}">
+      <div class="r-head">
+        <span class="src-badge ${r.source}">${App.SRC_KO[r.source]}</span>
+        <span class="r-author">${App.esc(r.author)}</span>
+        <span class="r-date">${App.esc(r.date || '')}</span>
+      </div>
+      ${r.title ? `<div class="r-title">${App.esc(r.title)}</div>` : ''}
+      <p class="r-snippet">${App.esc(r.snippet)}</p>
+      ${p ? `<span class="r-part">${App.CATEGORIES[p.category].ico} ${App.esc(p.name)} →</span>` : ''}
+    </a>`;
+  }).join('');
+
+  /* 인기 부품 */
+  const hot = [...parts].sort((a, b) => App.rankScore(b) - App.rankScore(a)).slice(0, 8);
+  document.getElementById('hotGrid').innerHTML = hot.map((p) => App.partCard(p)).join('');
+
+  /* 가격 하락(데모: 히스토리상 현재가가 낮은 부품) */
+  const drops = parts
+    .map((p) => { const h = App.seededHistory(p); const avg = h.slice(0, 60).reduce((a, c) => a + c, 0) / 60; return { p, drop: Math.round((1 - h[h.length - 1] / avg) * 100) }; })
+    .filter((d) => d.drop >= 4).sort((a, b) => b.drop - a.drop).slice(0, 4);
+  document.getElementById('dropGrid').innerHTML = drops.map((d) => App.partCard(d.p, { drop: d.drop })).join('');
+
+  document.getElementById('adTop').innerHTML = App.adSlot('infeed');
+});
+
+/* 규제 가이드 목차 — 심어진/원격 가이드에서 제목만 가져와 링크 */
+App.loadGuide().then((g) => {
+  const secs = (g && g.sections) || [];
+  if (!secs.length) return;
+  document.getElementById('regLinks').innerHTML = secs.map((s, i) =>
+    `<a href="guide.html#sec${i}"><span class="n">${String(i + 1).padStart(2, '0')}</span>${App.esc(s.title)}</a>`).join('');
+}).catch(() => {});
+</script>
+</body>
+</html>

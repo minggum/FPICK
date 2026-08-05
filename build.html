@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조합 상세 — FPVPICK</title>
+<meta name="description" content="검증된 FPV 드론 조합의 부품 구성, 비용, 호환성 점수, 비행 영상을 한 페이지에서. 그대로 복제해 내 빌드로 바꿀 수 있습니다.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="FPVPICK">
+<meta property="og:title" content="조합 상세 — FPVPICK">
+<meta property="og:description" content="부품 구성·비용·호환성·비행 영상을 한 페이지에서.">
+<meta property="og:url" content="https://fpvpick.kr/build.html">
+<meta property="og:image" content="https://fpvpick.kr/img/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3686513388319620" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css?v=20260804">
+<script>(function(){try{var t=localStorage.getItem('fpvpick_theme');if(!t)t=matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+
+<main class="wrap">
+  <div class="part-layout">
+    <div id="mainCol">
+      <a class="crumb" href="builds.html">← 조합 갤러리</a>
+      <div class="build-head" id="head"></div>
+
+      <div id="videoPanel"></div>
+
+      <div class="panel">
+        <h2>🧩 부품 구성 <span id="partCount" class="h-sub"></span></h2>
+        <div class="build-parts" id="parts"></div>
+        <div class="build-cost" id="cost"></div>
+      </div>
+
+      <div class="panel" id="descPanel" hidden>
+        <h2>📝 조합 설명</h2>
+        <p id="desc"></p>
+        <div id="targetBox"></div>
+      </div>
+
+      <div id="adMid" style="margin-top:16px"></div>
+    </div>
+
+    <aside class="summary-panel">
+      <div class="summary-card" id="scoreCard"></div>
+      <div class="summary-card">
+        <h3>이 조합으로 시작하기</h3>
+        <p class="admin-note">빌더에 그대로 올려 부품을 바꾸면 호환성이 다시 검사됩니다.</p>
+        <button class="btn primary big" id="buyBundle">🛒 전체 부품 한 번에 담기</button>
+        <button class="btn big" id="cloneBtn" style="margin-top:8px">🛠️ 빌더에서 열기 · 복제</button>
+        <button class="btn big" id="shareBtn" style="margin-top:8px">🔗 공유 링크 복사</button>
+      </div>
+      <div id="adSide"></div>
+    </aside>
+  </div>
+</main>
+
+<script src="assets/config.js?v=20260804"></script>
+<script src="assets/app.js?v=20260804"></script>
+<script>
+App.shell('builds');
+
+const ICO = { ok: '✅', warn: '⚠️', err: '❌', tip: '💡' };
+let build = null, isMine = false;
+
+App.load().then(() => {
+  const sp = new URLSearchParams(location.search);
+  if (sp.get('mine')) { isMine = true; build = App.myBuilds().find((b) => b.id === sp.get('mine')); }
+  else build = App.buildById(sp.get('id'));
+
+  if (!build) {
+    document.title = '조합을 찾을 수 없습니다 — FPVPICK';
+    document.querySelector('.part-layout').innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <b>요청하신 조합을 찾을 수 없습니다</b>
+      <p>삭제되었거나 주소가 잘못되었을 수 있어요.</p>
+      <a class="btn primary" href="builds.html">조합 갤러리로 가기</a></div>`;
+    return;
+  }
+
+  document.title = `${build.name} — FPVPICK`;
+  const s = App.buildSummary(build.parts);
+  const res = App.compatCheck(s.parts);
+
+  /* ── 헤더: 이름 + 자동 스펙 배지 ── */
+  document.getElementById('head').innerHTML = `
+    <div class="bh-top">
+      <span class="b-cat">${App.esc(build.category || (isMine ? '내 빌드' : '조합'))}</span>
+      ${s.errs ? `<span class="badge crit">호환 오류 ${s.errs}건</span>`
+        : s.warns ? `<span class="badge" style="background:var(--warn-bg,rgba(240,165,0,.12));color:var(--warn,#b07300)">⚠ 확인 필요 ${s.warns}건</span>`
+        : s.count ? `<span class="badge good">✓ 호환 검사 ${res.filter((c) => c.lv === 'ok').length}개 항목 통과</span>`
+        : `<span class="badge">부품 미선택</span>`}
+    </div>
+    <h1>${App.esc(build.name)}</h1>
+    ${build.tagline || build.note ? `<p class="bh-tag">${App.esc(build.tagline || build.note)}</p>` : ''}
+    <div class="bc-badges">${App.buildBadges(s).map((x) => `<span class="bdg ${x.cls || ''}">${App.esc(x.t)}</span>`).join('')}</div>`;
+
+  /* ── 비행 영상 ── */
+  const embed = build.video ? App.ytEmbed(build.video) : null;
+  document.getElementById('videoPanel').innerHTML = `<div class="panel">
+    <h2>🎬 비행 영상</h2>
+    ${embed || `<div class="video-ph">
+      <span>비행 영상 준비 중</span>
+      <small>실서비스에선 이 조합을 실제로 날린 유저의 유튜브 영상이 임베드됩니다.</small>
+    </div>`}
+  </div>`;
+
+  /* ── 부품 구성 (슬롯 순서 고정) ── */
+  const ORDER = ['frame', 'motor', 'fc', 'esc', 'rx', 'radio', 'vtx', 'battery', 'prop', 'goggles'];
+  const rows = ORDER.filter((c) => s.parts[c]).map((cat) => {
+    const p = s.parts[cat];
+    /* 링크 가능한 스토어 기준 — 표시 가격과 구매 버튼 목적지가 항상 같은 스토어를 가리키게 */
+    const best = App.minLinkedPrice(p);
+    const qty = App.CATEGORIES[cat].qty || 1;
+    return `<div class="bp-row">
+      <span class="bp-cat">${App.CATEGORIES[cat].ico} ${App.CATEGORIES[cat].ko}${qty > 1 ? ` ×${qty}` : ''}</span>
+      <a class="bp-name" href="part.html?id=${p.id}">${App.esc(p.name)}</a>
+      <span class="bp-price">${best ? App.fmt(best.price * qty) : '—'}<i>${best ? App.STORES[best.store].ko : ''}</i></span>
+      ${best ? `<button class="btn bp-buy" onclick="App.goStore('${best.store}','${p.id}')">구매</button>` : ''}
+    </div>`;
+  }).join('');
+  document.getElementById('parts').innerHTML = rows;
+  document.getElementById('partCount').textContent = `${s.count}종`;
+
+  document.getElementById('cost').innerHTML = `
+    <div class="bcost-row"><span>기체 비용 <i>프레임~배터리</i></span><b>${App.fmt(s.airframe)}</b></div>
+    ${s.reused ? `<div class="bcost-row muted"><span>+ 조종기·고글 (재사용 장비)</span><b>${App.fmt(s.reused)}</b></div>
+    <div class="bcost-row grand"><span>처음 시작할 때 총액</span><b>${App.fmt(s.total)}</b></div>` : ''}
+    ${s.count ? `<button class="btn primary big" id="buyBundle2" style="margin-top:12px;width:100%">🛒 전체 부품 한 번에 담기 — ${App.fmt(s.total)}</button>` : ''}`;
+
+  /* 번들 담기 — 빌더와 같은 팝업 안전 링크 모달 재사용 (풀킷 구매 의도가 가장 높은 페이지) */
+  const openBundle = () => App.openBuyListModal(s.parts, { title: `🛒 ${build.name} — 전체 부품 담기` });
+  document.getElementById('buyBundle').onclick = openBundle;
+  const bb2 = document.getElementById('buyBundle2');
+  if (bb2) bb2.onclick = openBundle;
+
+  /* ── 설명 ── */
+  if (build.description || build.target) {
+    document.getElementById('descPanel').hidden = false;
+    document.getElementById('desc').textContent = build.description || '';
+    document.getElementById('targetBox').innerHTML = build.target
+      ? `<div class="target-box"><b>👤 이런 사람에게</b><span>${App.esc(build.target)}</span></div>` : '';
+  }
+
+  /* ── 사이드: 점수 + 호환성 요약 ── */
+  /* 부품이 하나도 없으면 점수를 산정하지 않는다 — 빈 빌드가 84점을 받는 오류 방지 */
+  const scoreNum = build.score ? build.score.overall : s.count ? Math.max(5, 90 - s.errs * 20 - s.warns * 6) : null;
+  document.getElementById('scoreCard').innerHTML = `
+    <h3>📊 조합 점수</h3>
+    ${scoreNum == null
+      ? `<div class="score-donut"><span class="num" style="color:var(--muted)">—</span><span class="lbl">부품을 선택하면 산정됩니다</span></div>`
+      : `<div class="score-donut"><span class="num" style="color:${s.errs ? 'var(--crit)' : scoreNum >= 75 ? 'var(--good)' : 'var(--warn)'}">${scoreNum}</span>
+      <span class="lbl">${build.score ? '성능 ' + build.score.performance + ' · 가성비 ' + build.score.value : '호환성 기반 자동 산정'}</span></div>`}
+    <div class="compat-list" style="margin-top:12px">
+      ${[...res].sort((a, b) => ({ err: 0, warn: 1, tip: 2, ok: 3 }[a.lv] - { err: 0, warn: 1, tip: 2, ok: 3 }[b.lv]))
+        .map((c) => `<div class="compat-item ${c.lv}"><span class="ic">${ICO[c.lv]}</span><span>${App.esc(c.m)}</span></div>`).join('')}
+    </div>`;
+
+  /* ── 액션 ── */
+  const q = App.buildQuery(build.parts);
+  document.getElementById('cloneBtn').onclick = () => location.href = 'builder.html?p=' + encodeURIComponent(q);
+  /* 내 빌드는 localStorage에만 있어 URL을 공유해도 남이 못 연다 — 부품 구성이 담긴 빌더 링크를 대신 복사 */
+  const shareUrl = isMine
+    ? new URL('builder.html?p=' + encodeURIComponent(q), location.href).href
+    : location.href;
+  document.getElementById('shareBtn').onclick = () => navigator.clipboard.writeText(shareUrl)
+    .then(() => App.toast('🔗 조합 링크 복사 완료!'))
+    .catch(() => App.toast('복사 실패 — 주소창 링크를 직접 복사해 주세요'));
+
+  document.getElementById('adMid').innerHTML = App.adSlot('infeed');
+  document.getElementById('adSide').innerHTML = App.adSlot('side');
+});
+</script>
+</body>
+</html>

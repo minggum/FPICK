@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPV 용어 사전 — FPVPICK</title>
+<meta name="description" content="FC, ESC, VTX, KV, ELRS… FPV 드론 입문자가 헷갈리는 부품·규격 용어를 쉬운 말로 풀이합니다.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="FPVPICK">
+<meta property="og:title" content="FPV 용어 사전 — FPVPICK">
+<meta property="og:description" content="FC, ESC, VTX, KV, ELRS… FPV 드론 입문자가 헷갈리는 부품·규격 용어를 쉬운 말로 풀이합니다.">
+<meta property="og:url" content="https://fpvpick.kr/glossary.html">
+<meta property="og:image" content="https://fpvpick.kr/img/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3686513388319620" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css?v=20260804">
+<script>(function(){try{var t=localStorage.getItem('fpvpick_theme');if(!t)t=matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+
+<main class="wrap">
+  <div class="section-head" style="margin:24px 0 6px">
+    <h2>📖 FPV 용어 사전</h2>
+    <a class="more" href="builder.html">바로 조합 짜보기 →</a>
+  </div>
+  <p class="admin-lead">
+    처음이면 <b>FC · ESC · VTX</b> 같은 약어가 외계어처럼 보입니다. 여기서 한 번 훑고 가면 부품 고를 때 훨씬 수월해요.
+    사이트 곳곳에서 <span class="gloss-demo">점선 밑줄</span>이 그어진 단어에 마우스를 올리면(모바일은 탭) 같은 설명이 바로 뜹니다.
+  </p>
+
+  <div class="rank-tools">
+    <input id="q" class="pill-input" placeholder="용어 검색… (예: KV, 셀, 프로토콜)" style="border-radius:20px;padding:8px 16px;font-size:13.5px;min-width:240px">
+  </div>
+
+  <div id="groups"></div>
+
+  <div class="panel" style="margin-top:8px">
+    <h2>🧭 다음 단계</h2>
+    <p class="admin-note">용어가 대충 잡혔으면, 실제로 부품을 고르면서 익히는 게 제일 빠릅니다.</p>
+    <div class="reg-cta">
+      <a class="btn primary" href="builder.html">🛠️ 조합 빌더에서 직접 짜보기</a>
+      <a class="btn" href="builds.html">🗂️ 검증된 조합부터 구경하기</a>
+      <a class="btn" href="guide.html">🇰🇷 한국 입문 가이드 읽기</a>
+    </div>
+  </div>
+
+  <div style="margin:26px 0" id="adBottom"></div>
+</main>
+
+<script src="assets/config.js?v=20260804"></script>
+<script src="assets/app.js?v=20260804"></script>
+<script>
+App.shell('glossary');
+
+/* GLOSSARY(앱 공용 사전)를 주제별로 묶어 보여준다. 목록에 없는 키는 자동으로 '기타'로 간다. */
+const GROUPS = [
+  { title: '🧩 핵심 부품', keys: ['frame', 'motor', 'prop', 'fc', 'esc', 'aio', 'rx', 'radio', 'vtx', 'goggles', 'battery'] },
+  { title: '📐 규격·스펙 용어', keys: ['stator', 'kv', 'cells', 'mount', 'uart', 'mcu', 'connector', 'g250'] },
+  { title: '📡 통신·영상 방식', keys: ['elrs', 'crossfire', 'analog', 'digital'] },
+];
+/* 부품 용어는 해당 랭킹 카테고리로 바로 갈 수 있게 링크를 붙인다 */
+const CAT_LINK = { frame:'frame', motor:'motor', prop:'prop', fc:'fc', esc:'esc', rx:'rx', radio:'radio', vtx:'vtx', goggles:'goggles', battery:'battery' };
+
+let query = '';
+
+function render() {
+  const G = App.GLOSSARY;
+  const used = new Set();
+  const groups = GROUPS.map((grp) => ({ title: grp.title, keys: grp.keys.filter((k) => G[k]) }));
+  groups.forEach((grp) => grp.keys.forEach((k) => used.add(k)));
+  const rest = Object.keys(G).filter((k) => !used.has(k));
+  if (rest.length) groups.push({ title: '🔧 기타', keys: rest });
+
+  const q = query.trim().toLowerCase();
+  const hit = (k) => !q || (k + G[k][0] + G[k][1]).toLowerCase().includes(q);
+
+  const html = groups.map((grp) => {
+    const items = grp.keys.filter(hit);
+    if (!items.length) return '';
+    return `<section class="gloss-group">
+      <h3 class="gloss-group-h">${grp.title}</h3>
+      <div class="grid cols-3">
+        ${items.map((k) => {
+          const [t, d] = G[k];
+          const link = CAT_LINK[k] ? `<a class="gloss-more" href="ranking.html?cat=${CAT_LINK[k]}">${App.CATEGORIES[CAT_LINK[k]].ico} 이 부품 랭킹 →</a>` : '';
+          return `<div class="card gloss-card">
+            <h4>${App.esc(t)}</h4>
+            <p>${App.esc(d)}</p>
+            ${link}
+          </div>`;
+        }).join('')}
+      </div>
+    </section>`;
+  }).join('');
+
+  document.getElementById('groups').innerHTML = html
+    || `<div class="empty-state"><b>"${App.esc(query)}"에 맞는 용어가 없습니다</b><p>다른 단어로 검색해 보세요.</p></div>`;
+}
+
+document.getElementById('q').addEventListener('input', (e) => { query = e.target.value; render(); });
+
+App.load().then(() => {
+  render();
+  document.getElementById('adBottom').innerHTML = App.adSlot('infeed');
+});
+</script>
+</body>
+</html>

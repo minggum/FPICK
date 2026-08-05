@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조합 갤러리 — FPVPICK</title>
+<meta name="description" content="인치·셀 수·기체 성격·영상 시스템으로 걸러 보는 FPV 드론 조합 갤러리. 마음에 드는 조합을 그대로 복제해 내 빌드로 바꿀 수 있습니다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FPVPICK">
+<meta property="og:title" content="조합 갤러리 — FPVPICK">
+<meta property="og:description" content="인치·셀 수·기체 성격·영상 시스템으로 걸러 보는 FPV 드론 조합 갤러리. 마음에 드는 조합을 그대로 복제해 내 빌드로 바꿀 수 있습니다.">
+<meta property="og:url" content="https://fpvpick.kr/builds.html">
+<meta property="og:image" content="https://fpvpick.kr/img/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3686513388319620" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css?v=20260804">
+<script>(function(){try{var t=localStorage.getItem('fpvpick_theme');if(!t)t=matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+
+<main class="wrap">
+  <div class="section-head" style="margin:24px 0 6px">
+    <h2>🗂️ 조합 갤러리</h2>
+    <a class="more" href="builder.html">빈 화면에서 새로 짜기 →</a>
+  </div>
+  <p class="admin-lead">
+    모든 조합은 <b>인치 · 셀 수 · 기체 성격 · 영상 시스템</b>이 부품에서 자동 계산되어 그대로 필터가 됩니다.
+    "5인치 6S 프리스타일"을 한 번에 걸러낼 수 있어요. 마음에 드는 걸 <b>복제</b>하면 빌더에 그대로 올라가고, 부품을 바꾸면 호환성이 다시 검사됩니다.
+  </p>
+
+  <div class="rank-tools" id="tabs"></div>
+  <div class="rank-tools" id="filters"></div>
+  <div class="rank-tools" id="sorts"></div>
+
+  <p class="gal-count" id="count"></p>
+  <div class="grid cols-3" id="grid"></div>
+
+  <div style="margin:26px 0" id="adBottom"></div>
+</main>
+
+<script src="assets/config.js?v=20260804"></script>
+<script src="assets/app.js?v=20260804"></script>
+<script>
+App.shell('builds');
+
+let tab = 'all';           // all | mine
+let sort = 'score';
+const F = { size: null, cells: null, style: null, system: null };
+
+/* 신규 부품(1.4″ 위습, 2.5″ 시네훕, 4″ LR, 2S 팩)로 만든 빌드도 걸러지도록 실데이터 값 전체를 나열 */
+const SIZES = [1.4, 2.5, 3, 3.5, 4, 5, 7];
+const CELLS = [1, 2, 3, 4, 6];
+const STYLES = ['freestyle', 'racing', 'longrange', 'cinewhoop', 'toothpick', 'micro'];
+const SYSTEMS = ['analog', 'dji', 'walksnail', 'hdzero'];
+
+function chip(on, label, onclick) {
+  return `<button class="chip-btn${on ? ' on' : ''}" onclick="${onclick}">${label}</button>`;
+}
+
+function renderTools() {
+  const mine = App.myBuilds().length;
+  document.getElementById('tabs').innerHTML =
+    chip(tab === 'all', '🏆 추천 조합', "tab='all';renderTools();renderList()") +
+    chip(tab === 'mine', `💾 내 빌드 <span class="n">${mine}</span>`, "tab='mine';renderTools();renderList()");
+
+  document.getElementById('filters').innerHTML =
+    `<span class="f-lab">인치</span>` + SIZES.map((s) => chip(F.size === s, s + '″', `setF('size',${s})`)).join('') +
+    `<span class="f-lab">셀</span>` + CELLS.map((c) => chip(F.cells === c, c + 'S', `setF('cells',${c})`)).join('') +
+    `<span class="f-lab">성격</span>` + STYLES.map((s) => chip(F.style === s, App.STYLE_KO[s], `setF('style','${s}')`)).join('') +
+    `<span class="f-lab">영상</span>` + SYSTEMS.map((s) => chip(F.system === s, App.sysKo(s), `setF('system','${s}')`)).join('') +
+    (F.size || F.cells || F.style || F.system ? `<button class="chip-btn clear" onclick="clearF()">✕ 필터 해제</button>` : '');
+
+  /* '최신순'은 저장 시각(at)이 있는 내 빌드에서만 의미가 있다 — 추천 조합엔 날짜 데이터가 없음 */
+  const S = [['score', '추천순'], ['cheap', '저비용순']];
+  if (tab === 'mine') S.push(['new', '최신순']);
+  if (tab !== 'mine' && sort === 'new') sort = 'score';
+  document.getElementById('sorts').innerHTML = `<span class="f-lab">정렬</span>` +
+    S.map(([k, l]) => chip(sort === k, l, `sort='${k}';renderTools();renderList()`)).join('');
+}
+function setF(k, v) { F[k] = F[k] === v ? null : v; renderTools(); renderList(); }
+function clearF() { F.size = F.cells = F.style = F.system = null; renderTools(); renderList(); }
+
+function renderList() {
+  const src = tab === 'mine'
+    ? App.myBuilds().map((b) => ({ ...b, mine: true }))
+    : App.DATA.builds;
+
+  const rows = src.map((b) => ({ b, s: App.buildSummary(b.parts) })).filter(({ s }) =>
+    (!F.size || s.frameSize === F.size) &&
+    (!F.cells || s.cells === F.cells) &&
+    (!F.style || s.style === F.style) &&
+    (!F.system || s.system === F.system));
+
+  rows.sort((x, y) => {
+    if (sort === 'cheap') return x.s.airframe - y.s.airframe;
+    if (sort === 'new') return (y.b.at || '').localeCompare(x.b.at || '');
+    return ((y.b.score && y.b.score.overall) || 0) - ((x.b.score && x.b.score.overall) || 0);
+  });
+
+  document.getElementById('count').textContent =
+    `${rows.length}개 조합${rows.length !== src.length ? ` (전체 ${src.length}개 중)` : ''}`;
+
+  const grid = document.getElementById('grid');
+  if (!rows.length) {
+    grid.className = '';
+    grid.innerHTML = tab === 'mine' && !src.length
+      ? `<div class="empty-state"><b>아직 저장한 빌드가 없습니다</b>
+           <p>빌더에서 조합을 짠 뒤 <b>💾 내 빌드로 저장</b>을 누르면 여기에 모입니다.</p>
+           <a class="btn primary" href="builder.html">빌더 열기</a></div>`
+      : `<div class="empty-state"><b>조건에 맞는 ${tab === 'mine' ? '내 빌드가' : '조합이'} 없습니다</b>
+           <p>필터를 조금 풀어보세요.</p>
+           <button class="btn primary" onclick="clearF()">필터 해제</button></div>`;
+    return;
+  }
+  grid.className = 'grid cols-3';
+  grid.innerHTML = rows.map(({ b }) => App.buildCard(b, { mine: !!b.mine })).join('');
+}
+
+App.load().then(() => {
+  renderTools();
+  renderList();
+  document.getElementById('adBottom').innerHTML = App.adSlot('infeed');
+});
+</script>
+</body>
+</html>

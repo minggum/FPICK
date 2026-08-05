@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부품 상세 — FPVPICK</title>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="FPVPICK">
+<meta property="og:title" content="부품 상세 — FPVPICK">
+<meta property="og:description" content="">
+<meta property="og:url" content="https://fpvpick.kr/part.html">
+<meta property="og:image" content="https://fpvpick.kr/img/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3686513388319620" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css?v=20260804">
+<script>(function(){try{var t=localStorage.getItem('fpvpick_theme');if(!t)t=matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+
+<main class="wrap">
+  <div class="part-layout">
+    <div id="mainCol">
+      <div class="part-head" id="head"></div>
+
+      <div class="panel">
+        <h2>📉 가격 추적 <span style="font-size:11px;color:var(--muted);font-weight:400">최근 90일 · 스토어 최저가 기준 (데모 데이터)</span></h2>
+        <div id="chart"></div>
+      </div>
+
+      <div class="panel">
+        <h2>📋 스펙</h2>
+        <table class="spec-table" id="specTable"></table>
+      </div>
+
+      <div class="panel" id="usedInPanel" hidden>
+        <h2>🧩 이 부품을 쓴 조합 <span id="usedInCount"></span></h2>
+        <div class="used-in" id="usedIn"></div>
+      </div>
+
+      <div id="adMid"></div>
+
+      <div class="panel" style="margin-top:16px">
+        <h2>💬 실사용 후기 <span style="font-size:11px;color:var(--muted);font-weight:400">전문 리뷰 요약 + 사이트 리뷰</span></h2>
+        <div class="tabs" id="revTabs"></div>
+        <div class="review-list" id="revList"></div>
+        <div class="review-note">ⓘ 전문 리뷰는 공개된 리뷰 글의 결론을 한 줄로 요약하고 <b>원문 링크</b>로 연결합니다. 본문을 복제하지 않습니다. 사이트 리뷰는 현재 이 브라우저에만 저장됩니다.</div>
+        <div style="margin-top:14px"><button class="btn" onclick="writeReview()">✍️ 내 리뷰 쓰기</button></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h2>🔁 함께 보는 부품</h2></div>
+        <div class="grid cols-3" id="relGrid"></div>
+      </div>
+    </div>
+
+    <aside class="summary-panel">
+      <div class="summary-card">
+        <h3>🛒 최저가 구매 <span style="font-size:10.5px;color:var(--muted);font-weight:400">제휴 링크</span></h3>
+        <div id="storeBtns"></div>
+      </div>
+      <div class="summary-card">
+        <h3>🛠️ 이 부품으로 조합 만들기</h3>
+        <p style="font-size:12.5px;color:var(--ink-2);margin-bottom:10px">빌더에 담아서 호환 부품을 추천받으세요.</p>
+        <button class="btn primary big" id="toBuilder">빌더에 담기</button>
+      </div>
+      <div id="adSide"></div>
+      <div class="product-teaser">
+        <span class="pt-tag">SUPPORT</span>
+        <h3>☕ FPVPICK 후원하기</h3>
+        <p>후원금은 서버비·유지비로 사용됩니다. 도움이 됐다면 프롭 한 장 값만 보태주시면 정말 감사하겠습니다! 🪶</p>
+        <button class="btn" onclick="App.kofi()">Ko-fi로 후원</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="sticky-buy" id="stickyBuy"></div>
+
+<script src="assets/config.js?v=20260804"></script>
+<script src="assets/app.js?v=20260804"></script>
+<script>
+App.shell('');
+
+const SRC_KO = App.SRC_KO;
+let part = null, revFilter = 'all';
+
+App.load().then(({ parts, reviews, builds }) => {
+  const id = new URLSearchParams(location.search).get('id');
+  part = App.byId(id);
+  /* 잘못된 id면 엉뚱한 부품을 조용히 보여주지 않고 '못 찾음'을 명확히 안내 */
+  if (!part) {
+    document.title = '부품을 찾을 수 없습니다 — FPVPICK';
+    document.querySelector('.part-layout').innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <b>${id ? '요청하신 부품을 찾을 수 없습니다' : '부품이 지정되지 않았습니다'}</b>
+      <p>주소가 잘못되었거나 삭제된 부품일 수 있어요.</p>
+      <a class="btn primary" href="ranking.html">부품 랭킹으로 가기</a></div>`;
+    return;
+  }
+  document.title = part.name + ' — FPVPICK';
+  const cat = App.CATEGORIES[part.category];
+
+  const GLOSS_CAT = { fc: 'fc', esc: 'esc', vtx: 'vtx', rx: 'rx', radio: 'radio', motor: 'motor', frame: 'frame', prop: 'prop', battery: 'battery', goggles: 'goggles' };
+  const catLabel = GLOSS_CAT[part.category] ? App.term(GLOSS_CAT[part.category], cat.ko) : cat.ko;
+  document.getElementById('head').innerHTML = `
+    <span class="crumb"><a href="index.html">홈</a> › <a href="ranking.html?cat=${part.category}">${cat.ko} 랭킹</a></span>
+    <div class="head-main">
+      ${App.partImage(part, 'big')}
+      <div>
+        <span class="head-cat">${cat.ico} ${catLabel}</span>
+        <h1>${App.esc(part.name)}</h1>
+        <div class="meta-line">
+          <span class="brand" style="color:var(--muted)">${App.esc(part.brand)}</span>
+          ${App.stars(part.rating, part.rating_count)}
+          ${(part.tags || []).map((t) => `<span class="tag-chip">#${App.esc(t)}</span>`).join('')}
+        </div>
+      </div>
+    </div>`;
+
+  App.renderPriceChart(document.getElementById('chart'), part);
+
+  /* 스펙 테이블 */
+  const specKo = {
+    stator: '스테이터', kv: 'KV', mount: '마운트', cells_min: '최소 셀', cells_max: '최대 셀', prop_inch: '권장 프롭',
+    mcu: 'MCU', uarts: 'UART', integrated_esc: 'ESC 내장', current_a: '정격 전류', firmware: '펌웨어',
+    protocol: '프로토콜', telemetry: '텔레메트리', size_inch: '사이즈', stack_mounts: '스택 마운트',
+    motor_mount: '모터 마운트', style: '용도', system: '영상 시스템', power_mw_max: '최대 출력',
+    cells: '셀 수', mah: '용량', connector: '커넥터', blades: '블레이드',
+    protocols: '지원 프로토콜', module_bay: '외장 모듈 베이', gimbal: '짐벌', channels: '채널 수',
+    esc_current_a: '내장 ESC 정격',
+  };
+  const fmtV = (k, v) => {
+    if (Array.isArray(v)) return v.join(', ');
+    if (typeof v === 'boolean') return v ? '예' : '아니오';
+    if (k === 'power_mw_max') return v + 'mW';
+    if (k === 'mah') return v + 'mAh';
+    if (k === 'size_inch' || k === 'prop_inch') return v + '″';
+    if (k === 'current_a' || k === 'esc_current_a') return v + 'A';
+    if (k === 'system') return App.sysKo(v);
+    if (k === 'style') return App.STYLE_KO[v] || v;
+    return v;
+  };
+  /* 스펙 항목 이름에 용어 툴팁 연결 */
+  const SPEC_GLOSS = { kv: 'kv', stator: 'stator', mount: 'mount', uarts: 'uart', mcu: 'mcu',
+    cells_min: 'cells', cells_max: 'cells', cells: 'cells', connector: 'connector',
+    protocol: null, system: null, firmware: null };
+  const specLabel = (k) => App.GLOSSARY[SPEC_GLOSS[k]] ? App.term(SPEC_GLOSS[k], specKo[k] || k) : (specKo[k] || k);
+  document.getElementById('specTable').innerHTML =
+    Object.entries(part.spec || {}).map(([k, v]) => `<tr><td>${specLabel(k)}</td><td>${App.esc(String(fmtV(k, v)))}</td></tr>`).join('');
+
+  document.getElementById('storeBtns').innerHTML = App.offerList(part);
+  document.getElementById('toBuilder').onclick = () => location.href = `builder.html?p=${part.category}:${part.id}`;
+
+  /* 모바일 스티키 구매 바 — 좁은 화면에서 구매 버튼이 차트·후기 아래 수 화면 밑으로 밀리는 것 방지.
+     minLinkedPrice: 최저가 스토어에 링크가 없으면 다음 링크 가능한 스토어로 폴백 */
+  const bestS = App.minLinkedPrice(part);
+  if (bestS) {
+    document.getElementById('stickyBuy').innerHTML = `
+      <div class="sb-info"><span class="sb-name">${App.esc(part.name)}</span><b>${App.fmt(bestS.price)}</b></div>
+      <button class="btn primary" onclick="App.goStore('${bestS.store}','${part.id}')">${App.STORES[bestS.store].ko} 구매</button>`;
+    document.body.classList.add('has-sticky-buy');
+  }
+  document.getElementById('adSide').innerHTML = App.adSlot('side');
+  document.getElementById('adMid').innerHTML = App.adSlot('infeed');
+
+  renderReviews();
+
+  /* 이 부품을 쓴 조합 (역참조) — 추천 조합과 내가 계획 중인 빌드를 나눠서 센다.
+     "몇 명이 실제로 이걸 골랐나"가 구매 판단에 가장 강한 신호다. */
+  /* parts가 없는 손상 레코드가 localStorage에 있어도 페이지 하단 렌더가 죽지 않게 가드 */
+  const usedIn = builds.filter((b) => Object.values(b.parts || {}).includes(part.id));
+  const usedMine = App.myBuilds().filter((b) => Object.values(b.parts || {}).includes(part.id));
+  if (usedIn.length || usedMine.length) {
+    document.getElementById('usedInPanel').hidden = false;
+    document.getElementById('usedInCount').innerHTML =
+      `<b class="uc-num">${usedIn.length}</b><span class="uc-lab">추천 조합</span>` +
+      (usedMine.length ? `<b class="uc-num mine">${usedMine.length}</b><span class="uc-lab">내 계획</span>` : '');
+    document.getElementById('usedIn').innerHTML =
+      usedIn.map((b) => `
+        <a class="used-row" href="build.html?id=${b.id}">
+          <span class="u-cat">${App.esc(b.category)}</span>
+          <span class="u-name">${App.esc(b.name)}<em>${App.esc(b.tagline)}</em></span>
+          <span class="u-score">${b.score.overall}<i>점</i></span>
+        </a>`).join('')
+      + usedMine.map((b) => `
+        <a class="used-row mine" href="build.html?mine=${b.id}">
+          <span class="u-cat mine">내 빌드</span>
+          <span class="u-name">${App.esc(b.name)}<em>${App.esc(b.note || '내가 저장한 조합')}</em></span>
+          <span class="u-score">→</span>
+        </a>`).join('');
+  }
+
+  /* 관련 부품: 같은 카테고리 상위 */
+  const rel = parts.filter((p) => p.category === part.category && p.id !== part.id)
+    .sort((a, b) => App.rankScore(b) - App.rankScore(a)).slice(0, 3);
+  document.getElementById('relGrid').innerHTML = rel.map((p) => App.partCard(p)).join('');
+});
+
+function myReviews() { return JSON.parse(localStorage.getItem('fpvpick_myrev_' + part.id) || '[]'); }
+
+function renderReviews() {
+  const all = App.DATA.reviews.filter((r) => r.part_id === part.id).concat(myReviews());
+  const srcs = ['all', 'blog', 'user'];
+  const cnt = (s) => s === 'all' ? all.length : all.filter((r) => r.source === s).length;
+  document.getElementById('revTabs').innerHTML = srcs.map((s) =>
+    `<button class="tab-btn ${revFilter === s ? 'on' : ''}" onclick="revFilter='${s}';renderReviews()">${s === 'all' ? '전체' : SRC_KO[s]}<span class="n">${cnt(s)}</span></button>`).join('');
+
+  const list = (revFilter === 'all' ? all : all.filter((r) => r.source === revFilter))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  document.getElementById('revList').innerHTML = list.map((r) => `
+    <div class="review-card">
+      <div class="r-head">
+        <span class="src-badge ${r.source}">${SRC_KO[r.source]}</span>
+        <span class="r-author">${App.esc(r.author)}</span>
+        ${r.rating ? App.stars(r.rating) : ''}
+        <span class="r-date">${r.date || ''}</span>
+      </div>
+      ${r.title ? `<div class="r-title">${App.esc(r.title)}</div>` : ''}
+      <div class="r-snippet">${App.esc(r.snippet)}</div>
+      ${App.safeUrl(r.url) ? `<a class="r-link" href="${App.esc(App.safeUrl(r.url))}" target="_blank" rel="noopener nofollow">원문 보기 ↗</a>` : ''}
+    </div>`).join('') || '<div class="review-note">아직 이 소스의 후기가 없습니다.</div>';
+}
+
+function writeReview() {
+  App.closeModal();
+  document.body.appendChild(App.el(`<div class="modal-back" onclick="if(event.target===this)App.closeModal()">
+    <div class="modal" style="max-width:460px">
+      <div class="modal-head"><h3>✍️ ${App.esc(part.name)} 리뷰</h3><button class="x" onclick="App.closeModal()">✕</button></div>
+      <form class="email-form" onsubmit="saveReview(event)">
+        <input name="author" placeholder="닉네임" required>
+        <select name="rating" style="background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);font-size:14px">
+          <option value="5">★★★★★ 5점</option><option value="4">★★★★☆ 4점</option><option value="3">★★★☆☆ 3점</option><option value="2">★★☆☆☆ 2점</option><option value="1">★☆☆☆☆ 1점</option>
+        </select>
+        <input name="snippet" placeholder="한 줄 후기 (실사용 경험 위주)" required>
+        <button class="btn primary big" type="submit">등록</button>
+        <span class="fine">자체 사용자 리뷰는 사이트의 1차 콘텐츠 자산이 됩니다. (데모 — 브라우저에만 저장)</span>
+      </form>
+    </div>
+  </div>`));
+}
+
+function saveReview(e) {
+  e.preventDefault();
+  const f = e.target;
+  const list = myReviews();
+  list.push({ part_id: part.id, source: 'user', author: f.author.value, snippet: f.snippet.value, rating: +f.rating.value, date: new Date().toISOString().slice(0, 10), title: '' });
+  localStorage.setItem('fpvpick_myrev_' + part.id, JSON.stringify(list));
+  App.closeModal();
+  App.toast('✅ 리뷰 등록 완료 — 소중한 1차 콘텐츠!');
+  renderReviews();
+}
+</script>
+</body>
+</html>

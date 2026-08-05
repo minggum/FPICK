@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부품 랭킹 — FPVPICK</title>
+<meta name="description" content="모터·FC·ESC·VTX 등 카테고리별 FPV 부품을 알리 실판매량·평점 기반 점수와 스펙으로 걸러 보는 랭킹. KV·셀 수·마운트로 정밀 필터링.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FPVPICK">
+<meta property="og:title" content="부품 랭킹 — FPVPICK">
+<meta property="og:description" content="모터·FC·ESC·VTX 등 카테고리별 FPV 부품을 알리 실판매량·평점 기반 점수와 스펙으로 걸러 보는 랭킹. KV·셀 수·마운트로 정밀 필터링.">
+<meta property="og:url" content="https://fpvpick.kr/ranking.html">
+<meta property="og:image" content="https://fpvpick.kr/img/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3686513388319620" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css?v=20260804">
+<script>(function(){try{var t=localStorage.getItem('fpvpick_theme');if(!t)t=matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+
+<main class="wrap" style="padding-top:28px;padding-bottom:60px">
+  <div class="section-head">
+    <h2>🏅 부품 랭킹</h2>
+    <span class="more">알리 실판매량 × 평점 기반 FPVPICK 점수 (제휴 수수료와 무관하게 산정)</span>
+  </div>
+
+  <div class="rank-tools" id="catTools"></div>
+  <div class="rank-tools">
+    <input id="q" class="pill-input" placeholder="검색…" style="border-radius:20px;padding:7px 15px;font-size:13px;min-width:200px">
+    <button class="chip-btn" id="fBudget">💸 5만원 이하</button>
+  </div>
+
+  <div class="rank-tools spec-tools" id="specTools"></div>
+
+  <p class="gal-count" id="count"></p>
+  <div class="rank-list" id="rankList"></div>
+</main>
+
+<script src="assets/config.js?v=20260804"></script>
+<script src="assets/app.js?v=20260804"></script>
+<script>
+App.shell('ranking');
+
+const sp = new URLSearchParams(location.search);
+let cat = sp.get('cat') || 'all';
+let q = sp.get('q') || '';
+let fBudget = false;
+
+/* App.CATEGORIES에서 자동 생성 — 카테고리를 추가해도 여기서 빠지지 않게 */
+const CATS = ['all', ...Object.keys(App.CATEGORIES)];
+
+/* ── 스펙 필터 ─────────────────────────────────────────────
+   "2207 모터 중 KV 1900~2300만" 같은 걸 하려면 부품 이름 검색으론 안 된다.
+   카테고리를 고르면 그 카테고리의 스펙이 그대로 필터가 된다. */
+const SPEC_FILTERS = {
+  motor:   [{ f: 'stator', t: 'sel' }, { f: 'kv', t: 'range', step: 100 }, { f: 'mount', t: 'sel' }],
+  fc:      [{ f: 'mcu', t: 'sel' }, { f: 'mount', t: 'sel' }, { f: 'uarts', t: 'range', step: 1 }, { f: 'integrated_esc', t: 'bool', on: 'AIO만' }],
+  esc:     [{ f: 'current_a', t: 'range', step: 5 }, { f: 'mount', t: 'sel' }, { f: 'firmware', t: 'sel' }],
+  rx:      [{ f: 'protocol', t: 'sel' }],
+  radio:   [{ f: 'module_bay', t: 'bool', on: '모듈 베이 있음' }],
+  frame:   [{ f: 'size_inch', t: 'sel' }, { f: 'style', t: 'sel' }, { f: 'motor_mount', t: 'sel' }],
+  vtx:     [{ f: 'system', t: 'sel' }, { f: 'power_mw_max', t: 'range', step: 100 }],
+  goggles: [{ f: 'system', t: 'sel' }],
+  battery: [{ f: 'cells', t: 'sel' }, { f: 'connector', t: 'sel' }, { f: 'mah', t: 'range', step: 100 }],
+  prop:    [{ f: 'size_inch', t: 'sel' }, { f: 'blades', t: 'sel' }],
+};
+let SF = {};   // { field: value | [min,max] }
+
+const fLabel = (f, v) => {
+  if (f === 'style') return App.STYLE_KO[v] || v;
+  if (f === 'system') return App.sysKo(v);
+  if (f === 'size_inch') return v + '″';
+  if (f === 'cells') return v + 'S';
+  if (f === 'blades') return v + '엽';
+  return v;
+};
+
+function renderTools() {
+  document.getElementById('catTools').innerHTML = CATS.map((c) =>
+    `<button class="chip-btn ${cat === c ? 'on' : ''}" onclick="pickCat('${c}')">${c === 'all' ? '전체' : App.CATEGORIES[c].ico + ' ' + App.CATEGORIES[c].ko}</button>`).join('');
+  document.getElementById('fBudget').className = 'chip-btn' + (fBudget ? ' on' : '');
+  renderSpecTools();
+}
+
+function pickCat(c) { cat = c; SF = {}; renderTools(); renderList(); }
+
+function renderSpecTools() {
+  const box = document.getElementById('specTools');
+  const defs = SPEC_FILTERS[cat];
+  if (!defs) { box.innerHTML = ''; return; }
+  const pool = App.DATA.parts.filter((p) => p.category === cat);
+
+  box.innerHTML = defs.map(({ f, t, step, on }) => {
+    const vals = [...new Set(pool.map((p) => p.spec && p.spec[f]).filter((v) => v != null))];
+    if (!vals.length) return '';
+    const lab = `<span class="f-lab">${App.SPEC_KO[f] || f}</span>`;
+
+    if (t === 'bool') {
+      return lab + `<button class="chip-btn${SF[f] ? ' on' : ''}" onclick="toggleSF('${f}')">${on}</button>`;
+    }
+    if (t === 'sel') {
+      const sorted = vals.sort((a, b) => (typeof a === 'number' ? a - b : String(a).localeCompare(String(b))));
+      /* 값을 onclick에 직접 넣으면 문자열의 큰따옴표가 속성을 깨뜨린다.
+         값은 data 속성에 담고(자동 이스케이프) 위임 핸들러가 읽는다. */
+      return lab + sorted.map((v) => {
+        const isNum = typeof v === 'number';
+        return `<button class="chip-btn${SF[f] === v ? ' on' : ''}" data-sf="${App.esc(f)}" data-sv="${App.esc(String(v))}" data-num="${isNum ? 1 : 0}">${App.esc(fLabel(f, v))}</button>`;
+      }).join('');
+    }
+    /* range — 최소/최대 입력 */
+    const nums = vals.filter((v) => typeof v === 'number');
+    const lo = Math.min(...nums), hi = Math.max(...nums);
+    const cur = SF[f] || [lo, hi];
+    return lab + `<span class="range-in">
+      <input type="number" step="${step}" value="${cur[0]}" onchange="setRange('${f}',0,this.value)">
+      <i>~</i>
+      <input type="number" step="${step}" value="${cur[1]}" onchange="setRange('${f}',1,this.value)">
+      ${SF[f] ? `<button class="rg-x" onclick="clearSF('${f}')">✕</button>` : ''}
+    </span>`;
+  }).join('') + (Object.keys(SF).length ? `<button class="chip-btn clear" onclick="SF={};renderTools();renderList()">✕ 스펙 필터 해제</button>` : '');
+}
+
+/* 스펙 필터 칩 위임 클릭 — data-sf/data-sv에서 값을 읽는다 (onclick 속성 깨짐 방지) */
+document.getElementById('specTools').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sf]');
+  if (!b) return;
+  const v = b.dataset.num === '1' ? +b.dataset.sv : b.dataset.sv;
+  setSF(b.dataset.sf, v);
+});
+function setSF(f, v) { SF[f] === v ? delete SF[f] : (SF[f] = v); renderTools(); renderList(); }
+function toggleSF(f) { SF[f] ? delete SF[f] : (SF[f] = true); renderTools(); renderList(); }
+function clearSF(f) { delete SF[f]; renderTools(); renderList(); }
+function setRange(f, i, val) {
+  const pool = App.DATA.parts.filter((p) => p.category === cat).map((p) => p.spec[f]).filter((v) => typeof v === 'number');
+  const cur = SF[f] || [Math.min(...pool), Math.max(...pool)];
+  cur[i] = +val;
+  SF[f] = cur;
+  renderTools(); renderList();
+}
+
+function renderList() {
+  let list = [...App.DATA.parts];
+  if (cat !== 'all') list = list.filter((p) => p.category === cat);
+  if (q) {
+    /* 공백으로 나눠 모든 단어가 들어간 부품만 (예: "2207 모터" → 2207 AND 모터). 카테고리 이름도 검색 대상 */
+    const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    list = list.filter((p) => {
+      const hay = (p.name + ' ' + p.brand + ' ' + (p.tags || []).join(' ') + ' ' + App.specLine(p) + ' ' + App.CATEGORIES[p.category].ko).toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+  }
+  if (fBudget) list = list.filter((p) => { const b = App.minPrice(p); return b && b.price <= 50000; });
+
+  /* 스펙 필터 적용 */
+  const before = list.length;
+  for (const [f, v] of Object.entries(SF)) {
+    list = list.filter((p) => {
+      const x = p.spec && p.spec[f];
+      if (x == null) return false;
+      if (Array.isArray(v)) return typeof x === 'number' && x >= v[0] && x <= v[1];
+      if (v === true) return x === true;
+      return x === v;
+    });
+  }
+  list.sort((a, b) => App.rankScore(b) - App.rankScore(a));
+  document.getElementById('count').textContent = Object.keys(SF).length
+    ? `${list.length}개 부품 (스펙 조건 적용 전 ${before}개)` : `${list.length}개 부품`;
+
+  const rows = [];
+  list.forEach((p, i) => {
+    rows.push(`<div class="rank-row">
+      <div class="rank-no ${i < 3 ? 'top' : ''}">${['🥇', '🥈', '🥉'][i] || (i + 1)}</div>
+      <div class="rank-main">
+        <h3><a href="part.html?id=${p.id}">${App.esc(p.name)}</a></h3>
+        <div class="meta">
+          <span class="brand">${App.esc(p.brand)} · ${App.CATEGORIES[p.category].ko} · ${App.esc(App.specLine(p))}</span> ${App.stars(p.rating, p.rating_count)}
+        </div>
+      </div>
+      <div class="rank-score"><b>${App.rankScore(p).toFixed(1)}</b><span>FPVPICK 점수</span></div>
+      <div class="rank-buy">${App.storeButtons(p, { compact: true })}</div>
+    </div>`);
+    if ((i + 1) % 6 === 0) rows.push(App.adSlot('infeed'));
+  });
+  document.getElementById('rankList').innerHTML = rows.join('') || '<div class="review-note" style="padding:30px;text-align:center">조건에 맞는 부품이 없습니다</div>';
+}
+
+document.getElementById('q').value = q;
+document.getElementById('q').addEventListener('input', (e) => { q = e.target.value; renderList(); });
+document.getElementById('fBudget').onclick = () => { fBudget = !fBudget; renderTools(); renderList(); };
+
+App.load().then(() => { renderTools(); renderList(); });
+</script>
+</body>
+</html>

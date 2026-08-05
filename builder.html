@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조합 빌더 — FPVPICK</title>
+<meta name="description" content="프레임부터 고글까지 부품을 고르면 마운트·셀 수·커넥터·영상 시스템을 실시간으로 검사하는 FPV 드론 조합 빌더.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FPVPICK">
+<meta property="og:title" content="조합 빌더 — FPVPICK">
+<meta property="og:description" content="프레임부터 고글까지 부품을 고르면 마운트·셀 수·커넥터·영상 시스템을 실시간으로 검사하는 FPV 드론 조합 빌더.">
+<meta property="og:url" content="https://fpvpick.kr/builder.html">
+<meta property="og:image" content="https://fpvpick.kr/img/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3686513388319620" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css?v=20260804">
+<script>(function(){try{var t=localStorage.getItem('fpvpick_theme');if(!t)t=matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+
+<main class="wrap">
+  <div class="builder-layout">
+    <div>
+      <div class="section-head" style="margin-bottom:14px">
+        <h2>🛠️ 조합 빌더</h2>
+        <span class="more" id="buildTitle"></span>
+      </div>
+      <div class="slot-list" id="slotList"></div>
+      <div style="margin-top:16px" id="adBuilder"></div>
+    </div>
+
+    <aside class="summary-panel">
+      <div class="summary-card">
+        <h3>💰 예상 견적</h3>
+        <div id="sumRows"></div>
+        <div class="sum-total"><span class="t">기체 비용 <span class="t-sub">프레임~배터리</span></span><span class="v" id="sumTotal">₩0</span></div>
+        <div id="sumReused"></div>
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+          <button class="btn primary big" id="buyAllBtn" onclick="buyAll()">🛒 부품별 최저가로 한 번에 담기</button>
+          <button class="btn big" onclick="saveMine()">💾 내 빌드로 저장</button>
+          <button class="btn big" onclick="shareBuild()">🔗 조합 공유 링크 복사</button>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <h3>🧩 호환성 체크</h3>
+        <div class="compat-list" id="compatList"></div>
+      </div>
+
+      <div class="summary-card">
+        <h3>📊 조합 점수</h3>
+        <div class="score-donut">
+          <span class="num" id="scoreNum">—</span>
+          <span class="lbl" id="scoreLbl">부품을 선택하면<br>점수가 계산됩니다</span>
+        </div>
+      </div>
+
+      <div id="adSide"></div>
+    </aside>
+  </div>
+</main>
+
+<div class="sticky-buy" id="stickyBuy"></div>
+
+<script src="assets/config.js?v=20260804"></script>
+<script src="assets/app.js?v=20260804"></script>
+<script>
+App.shell('builder');
+
+const ORDER = ['frame', 'motor', 'fc', 'esc', 'rx', 'radio', 'vtx', 'battery', 'prop', 'goggles'];
+const OPTIONAL = new Set(['goggles', 'radio']);
+let sel = {}; // category -> part id
+
+function currentParts() {
+  const out = {};
+  for (const c of ORDER) { const p = sel[c] ? App.byId(sel[c]) : null; if (p) out[c] = p; }
+  return out;
+}
+
+/* 슬롯에 부품을 앉히는 유일한 통로 — 부품의 카테고리가 그 칸과 실제로 같은지 확인한다.
+   이 검사가 없으면 ?p=motor:dji-goggles-3 같은 주소가 고글을 모터 칸에 넣어버리고,
+   그 뒤로 견적·호환성 판정이 전부 조용히 틀어진다. */
+function setSel(cat, id) {
+  const p = id && App.byId(id);
+  if (!App.CATEGORIES[cat] || !p || p.category !== cat) return false;
+  sel[cat] = id;
+  return true;
+}
+
+/* ── 호환성 검사 — 규칙 본체는 App.compatCheck (홈 미리보기와 공용) ── */
+function checkCompat() { return App.compatCheck(currentParts()); }
+
+/* ── 렌더 ── */
+function render() {
+  const P = currentParts();
+
+  document.getElementById('slotList').innerHTML = ORDER.map((cat) => {
+    const meta = App.CATEGORIES[cat];
+    const p = P[cat];
+    const aio = cat === 'esc' && P.fc && P.fc.spec.integrated_esc;
+    return `<div class="slot-row">
+      <div class="s-cat"><span class="ico">${meta.ico}</span><span>${App.GLOSSARY[cat] ? App.term(cat, meta.ko) : meta.ko}${OPTIONAL.has(cat) ? ' <span class="req">(선택)</span>' : ''}<span class="req">${meta.note}</span></span></div>
+      <div class="s-sel">${p ? `
+        <div class="p-name"><a href="part.html?id=${p.id}" style="color:inherit">${App.esc(p.name)}</a></div>
+        <div class="p-sub">${App.esc(App.specLine(p))} ${App.stars(p.rating)}</div>`
+        : `<span class="empty">${aio ? 'AIO FC 사용 중 — 생략 가능' : '아직 선택 안 함'}</span>`}</div>
+      <div class="s-act">
+        ${p ? `<button class="btn" onclick="openPicker('${cat}')">변경</button><button class="btn ghost-danger" onclick="unset('${cat}')">✕</button>`
+            : `<button class="btn primary" onclick="openPicker('${cat}')">+ 선택</button>`}
+      </div>
+    </div>`;
+  }).join('');
+
+  /* 견적 — 기체 비용과 재사용 장비(조종기·고글)를 분리해서 보여준다 */
+  const rows = [];
+  for (const [cat, p] of Object.entries(P)) {
+    const best = App.minPrice(p);
+    if (!best) continue;
+    const qty = App.CATEGORIES[cat].qty || 1;
+    const off = App.CATEGORIES[cat].offboard;
+    rows.push(`<div class="sum-row${off ? ' reused' : ''}"><span>${App.CATEGORIES[cat].ko}${qty > 1 ? ` ×${qty}` : ''} <span style="color:var(--muted);font-size:11px">(${App.STORES[best.store].ko})${off ? ' · 재사용' : ''}</span></span><b>${App.fmt(best.price * qty)}</b></div>`);
+  }
+  const sum = App.buildSummary(sel);
+  document.getElementById('sumRows').innerHTML = rows.join('') || '<div class="sum-row"><span style="color:var(--muted)">부품을 선택해 주세요</span></div>';
+  document.getElementById('sumTotal').textContent = App.fmt(sum.airframe);
+  document.getElementById('sumReused').innerHTML = sum.reused
+    ? `<div class="sum-row second"><span>+ 조종기·고글 (한 번 사면 계속 씀)</span><b>${App.fmt(sum.reused)}</b></div>
+       <div class="sum-row grand"><span>처음 시작할 때 총액</span><b>${App.fmt(sum.total)}</b></div>`
+    : '';
+
+  /* 호환성 */
+  const compat = checkCompat();
+  const ORD = { err: 0, warn: 1, tip: 2, ok: 3 };
+  const sorted = [...compat].sort((a, b) => ORD[a.lv] - ORD[b.lv]);
+  document.getElementById('compatList').innerHTML = sorted.map((c) =>
+    `<div class="compat-item ${c.lv}"><span class="ic">${{ ok: '✅', warn: '⚠️', err: '❌', tip: '💡' }[c.lv]}</span><span>${App.esc(c.m)}</span></div>`).join('');
+
+  /* 담기 버튼 — 호환 전 항목 통과 순간(구매 의도 최고조)을 그대로 CTA에 반영.
+     금액은 sum.total(조종기·고글 포함) — 담기 모달이 전 부품을 나열하므로 버튼 금액=모달 합계여야 한다 */
+  const coreAll = ['frame', 'motor', 'fc', 'rx', 'vtx', 'battery', 'prop'].filter((c) => P[c]);
+  const errCnt = compat.filter((c) => c.lv === 'err').length;
+  const warnCnt = compat.filter((c) => c.lv === 'warn').length;
+  const buyBtn = document.getElementById('buyAllBtn');
+  if (coreAll.length >= 4 && !errCnt && !warnCnt && sum.total) {
+    buyBtn.textContent = `✅ 호환 통과 — ${App.fmt(sum.total)} 한 번에 담기`;
+    buyBtn.classList.add('buy-pass');
+  } else if (coreAll.length >= 4 && !errCnt && warnCnt && sum.total) {
+    /* 경고가 남아 있으면 '통과'라고 말하지 않는다 — 담기는 가능하되 확인을 유도 */
+    buyBtn.textContent = `⚠️ 경고 ${warnCnt}건 확인 후 담기 — ${App.fmt(sum.total)}`;
+    buyBtn.classList.remove('buy-pass');
+  } else {
+    buyBtn.textContent = '🛒 부품별 최저가로 한 번에 담기';
+    buyBtn.classList.remove('buy-pass');
+  }
+
+  /* 모바일 스티키 바 — 좁은 화면에서 견적·담기가 슬롯 목록 아래로 밀리는 것 보완 */
+  const sb = document.getElementById('stickyBuy');
+  if (Object.keys(P).length) {
+    sb.innerHTML = `<div class="sb-info"><span class="sb-name">${Object.keys(P).length}개 부품 선택됨${errCnt ? ` · 호환 ${errCnt}건 확인` : ''}</span><b>${App.fmt(sum.total)}</b></div>
+      <button class="btn primary" onclick="buyAll()">🛒 담기</button>`;
+    document.body.classList.add('has-sticky-buy');
+  } else { sb.innerHTML = ''; document.body.classList.remove('has-sticky-buy'); }
+
+  /* 점수 */
+  const core = coreAll;
+  if (core.length >= 4) {
+    const errs = compat.filter((c) => c.lv === 'err').length;
+    const warns = compat.filter((c) => c.lv === 'warn').length;
+    const tips = compat.filter((c) => c.lv === 'tip').length;
+    const avgR = core.reduce((a, c) => a + (P[c].rating || 4), 0) / core.length;
+    const score = Math.max(5, Math.min(99, Math.round(60 + (avgR - 4) * 40 - errs * 18 - warns * 6 - tips * 2 + core.length * 2)));
+    document.getElementById('scoreNum').textContent = score;
+    document.getElementById('scoreNum').style.color = errs ? 'var(--crit)' : score >= 75 ? 'var(--good)' : 'var(--warn)';
+    document.getElementById('scoreLbl').innerHTML = errs ? '호환 문제를 해결하면<br>점수가 올라갑니다' : '부품 평점·호환성 기반<br>자동 산정';
+  } else {
+    document.getElementById('scoreNum').textContent = '—';
+    document.getElementById('scoreLbl').innerHTML = '핵심 부품 4개 이상 선택 시<br>점수가 계산됩니다';
+  }
+
+  /* URL 동기화 */
+  const q = Object.entries(sel).filter(([, v]) => v).map(([k, v]) => k + ':' + v).join(',');
+  history.replaceState(null, '', q ? '?p=' + q : location.pathname);
+}
+
+function unset(cat) { delete sel[cat]; render(); }
+
+/* ── 부품 선택 모달 ── */
+let pickerCat = null, pickerFit = true; // 기본은 '맞는 것만' — 고를 때부터 안 맞는 걸 안 보여준다
+function openPicker(cat) {
+  pickerCat = cat;
+  App.closeModal();
+  const meta = App.CATEGORIES[cat];
+  document.body.appendChild(App.el(`<div class="modal-back" onclick="if(event.target===this)App.closeModal()">
+    <div class="modal">
+      <div class="modal-head"><h3>${meta.ico} ${meta.ko} 선택</h3><button class="x" onclick="App.closeModal()">✕</button></div>
+      <div class="modal-tools">
+        <input id="pickQ" placeholder="검색…" oninput="renderPicker()">
+        <button class="chip-btn${pickerFit ? ' on' : ''}" id="pickFit" onclick="pickerFit=!pickerFit;renderPicker()">✓ 맞는 것만</button>
+      </div>
+      <div class="modal-body" id="pickBody"></div>
+    </div>
+  </div>`));
+  renderPicker();
+  document.getElementById('pickQ').focus();
+}
+
+function renderPicker() {
+  const q = (document.getElementById('pickQ').value || '').toLowerCase();
+  const P = currentParts();
+  let list = App.DATA.parts.filter((p) => p.category === pickerCat);
+  if (q) list = list.filter((p) => (p.name + p.brand + (p.tags || []).join(' ')).toLowerCase().includes(q));
+
+  /* 후보를 현재 조합에 실제로 끼워 넣고 검사기를 돌린다 —
+     추천 정렬과 호환성 체크가 같은 규칙을 쓰므로 서로 어긋날 수 없다 */
+  const fitOf = (p) => {
+    const issues = App.compatCheck({ ...P, [pickerCat]: p })
+      .filter((c) => c.lv !== 'ok')
+      .filter((c) => !/선택하면/.test(c.m))
+      .filter((c) => c.code !== 'missing'); // '아직 없는 필수 부품'은 후보 부품의 잘못이 아니므로 배지에서 제외
+    const err = issues.filter((c) => c.lv === 'err');
+    const warn = issues.filter((c) => c.lv === 'warn');
+    const tip = issues.filter((c) => c.lv === 'tip');
+    return { err, warn, tip, top: (err[0] || warn[0] || tip[0] || null) };
+  };
+  const fits = new Map(list.map((p) => [p.id, fitOf(p)]));
+  const rank = (p) => { const f = fits.get(p.id); return f.err.length * 100 + f.warn.length * 10 + f.tip.length; };
+  list.sort((a, b) => rank(a) - rank(b) || App.rankScore(b) - App.rankScore(a));
+
+  /* 사전 필터링 — 안 맞는 부품은 아예 목록에서 뺀다 (끄면 이유와 함께 전부 보임) */
+  const hidden = pickerFit ? list.filter((p) => fits.get(p.id).err.length).length : 0;
+  if (pickerFit) list = list.filter((p) => !fits.get(p.id).err.length);
+
+  const btn = document.getElementById('pickFit');
+  if (btn) btn.className = 'chip-btn' + (pickerFit ? ' on' : '');
+
+  document.getElementById('pickBody').innerHTML = (hidden
+    ? `<div class="pick-hidden">현재 조합과 안 맞는 ${hidden}개를 숨겼습니다 — <button onclick="pickerFit=false;renderPicker()">전부 보기</button></div>` : '')
+    + list.map((p) => {
+    const best = App.minPrice(p);
+    const f = fits.get(p.id);
+    const bad = f.err.length > 0;
+    const badge = f.err.length ? '<span class="badge crit">현재 조합과 비호환</span>'
+      : f.warn.length ? '<span class="badge warn">확인 필요</span>'
+      : f.tip.length ? '<span class="badge info">애매함</span>'
+      : '<span class="badge good">✓ 잘 맞음</span>';
+    return `<button class="pick-row" onclick="pick('${p.id}')" style="${bad ? 'opacity:.5' : ''}">
+      <span><span class="n">${App.esc(p.name)}</span>
+        <span class="d">${App.esc(p.brand)} · ${App.esc(App.specLine(p))} ${badge} ${App.stars(p.rating, p.rating_count)}</span>
+        ${f.top ? `<span class="why ${f.top.lv}">${{ err: '❌', warn: '⚠️', tip: '💡' }[f.top.lv]} ${App.esc(f.top.m)}</span>` : ''}
+      </span>
+      <span class="pr">${best ? App.fmt(best.price) : '—'}<span>${best ? App.STORES[best.store].ko : ''}</span></span>
+    </button>`;
+  }).join('') || `<div class="review-note" style="padding:20px">조건에 맞는 부품이 없습니다${pickerFit ? ' — <button class="btn" onclick="pickerFit=false;renderPicker()">안 맞는 것도 보기</button>' : ''}</div>`;
+}
+
+function pick(id) {
+  if (!setSel(pickerCat, id)) { App.toast('이 부품은 해당 칸에 넣을 수 없습니다'); return; }
+  App.closeModal();
+  render();
+}
+
+/* ── 수익화 액션 ──
+   탭 자동 열기(setTimeout+window.open)는 팝업 차단기에 걸려 조용히 실패하므로,
+   부품별 실링크 목록 모달(App.openBuyListModal)로 사용자가 직접 연다. */
+function buyAll() {
+  App.openBuyListModal(currentParts());
+}
+function shareBuild() {
+  navigator.clipboard.writeText(location.href)
+    .then(() => App.toast('🔗 조합 링크 복사 완료! 커뮤니티에 공유해 보세요'))
+    .catch(() => App.toast('복사 실패 — 주소창의 링크를 직접 복사해 주세요'));
+}
+
+/* 내 빌드로 저장 — 이름을 붙여 브라우저에 보관하고 갤러리에서 다시 연다 */
+let editingId = null;
+function saveMine() {
+  const picked = Object.entries(sel).filter(([, v]) => v);
+  if (!picked.length) return App.toast('먼저 부품을 선택해 주세요');
+  const s = App.buildSummary(sel);
+  const guess = (P) => {
+    const f = P.frame && P.frame.spec ? `${P.frame.spec.size_inch}″` : '';
+    const c = P.battery && P.battery.spec ? ` ${P.battery.spec.cells}S` : '';
+    const st = P.frame && P.frame.spec ? ({ freestyle: '프리스타일', racing: '레이싱', longrange: '장거리', cinewhoop: '시네웁', toothpick: '투스픽', micro: '마이크로' }[P.frame.spec.style] || '') : '';
+    return `${f}${c} ${st}`.trim() || '내 조합';
+  };
+  /* 편집 중인 빌드가 있으면 "덮어쓸지 / 새로 만들지"를 사용자가 고르게 한다.
+     예전에는 첫 저장 뒤 editingId가 남아, 부품을 바꿔 다른 이름으로 저장하면
+     앞서 저장한 빌드를 조용히 덮어써 사라지게 했다. */
+  const editing = editingId ? App.myBuilds().find((b) => b.id === editingId) : null;
+  App.closeModal();
+  document.body.appendChild(App.el(`<div class="modal-back" onclick="if(event.target===this)App.closeModal()">
+    <div class="modal" style="max-width:430px">
+      <div class="modal-head"><h3>💾 내 빌드로 저장</h3><button class="x" onclick="App.closeModal()">✕</button></div>
+      <form class="email-form" id="mbForm">
+        ${editing ? `<label class="al-label">저장 방식</label>
+        <select name="mode" id="mbMode">
+          <option value="update">"${App.esc(editing.name)}" 덮어쓰기</option>
+          <option value="new">새 빌드로 저장 (기존 것은 그대로 둠)</option>
+        </select>` : ''}
+        <label class="al-label">빌드 이름</label>
+        <input name="bname" value="${App.esc(editing ? editing.name : guess(s.parts))}" required autofocus>
+        <label class="al-label">메모 <span style="color:var(--muted);font-weight:400">(선택 — 세팅값·비행 느낌 등)</span></label>
+        <input name="note" placeholder="예: 6S 1300 기준 호버 38%, 프롭워시 적음">
+        <div class="mb-facts">
+          <div><span>부품</span><b>${s.count}종</b></div>
+          <div><span>예상 가격</span><b>${App.fmt(s.total)}</b></div>
+          <div><span>호환성</span><b class="${s.errs ? 'bad' : s.warns ? '' : 'good'}">${s.errs ? s.errs + '건 오류' : s.warns ? '경고 ' + s.warns + '건' : '이상 없음'}</b></div>
+        </div>
+        ${s.errs ? '<span class="fine" style="color:var(--crit-ink)">호환 오류가 있는 채로도 저장은 됩니다 — 나중에 고쳐서 다시 저장하세요.</span>' : ''}
+        <button class="btn primary big" type="submit">저장</button>
+      </form>
+    </div>
+  </div>`));
+  document.getElementById('mbForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    /* 덮어쓰기는 편집 중인 빌드가 있고 사용자가 그걸 고른 경우에만 */
+    const overwrite = editing && e.target.mode && e.target.mode.value === 'update';
+    const rec = {
+      id: overwrite ? editingId : 'mb-' + Date.now().toString(36),
+      name: e.target.bname.value.trim() || '내 조합',
+      note: e.target.note.value.trim(),
+      parts: { ...sel },
+      at: new Date().toISOString(),
+    };
+    App.myBuildSave(rec);
+    editingId = rec.id;
+    App.closeModal();
+    App.toast(`💾 "${App.esc(rec.name)}" 저장 완료 — 조합 갤러리에서 볼 수 있어요`);
+    /* 조합을 저장한 사용자 = 구매를 계획 중인 최고가치 리드 — 딱 한 번만 뉴스레터 제안 */
+    try {
+      /* 수집 엔드포인트가 설정되기 전에는 자동 제안을 띄우지 않는다 —
+         이메일이 방문자 브라우저에만 저장돼 운영자에게 도달하지 않는 리드 유실 방지 */
+      const nlReady = window.FPVPICK_CONFIG && window.FPVPICK_CONFIG.newsletterEndpoint;
+      if (nlReady && !localStorage.getItem('fpvpick_nl_prompted')) {
+        setTimeout(() => {
+          /* 사용자가 그 사이 다른 모달(부품 선택 등)을 열었으면 방해하지 않는다 — 플래그도 안 남겨 다음 저장 때 다시 제안 */
+          if (document.querySelector('.modal-back')) return;
+          try { localStorage.setItem('fpvpick_nl_prompted', '1'); } catch (e) {}
+          App.openSignup('주간 특가 뉴스레터', '저장한 조합, 특가에 사는 게 제일 쌉니다 — 부품 특가·신제품 소식을 주 1회 보내드립니다.');
+        }, 800);
+      }
+    } catch (e) {}
+  });
+}
+
+/* ── 초기화: URL 파라미터 ── */
+App.load().then(({ builds }) => {
+  const sp = new URLSearchParams(location.search);
+  if (sp.get('build')) {
+    const b = builds.find((x) => x.id === sp.get('build'));
+    if (b) {
+      for (const [cat, id] of Object.entries(b.parts)) setSel(cat, id);
+      document.getElementById('buildTitle').textContent = `불러온 조합: ${b.name}`;
+    }
+  } else if (sp.get('mine')) {
+    const mb = App.myBuilds().find((b) => b.id === sp.get('mine'));
+    if (mb) {
+      for (const [cat, id] of Object.entries(mb.parts)) setSel(cat, id);
+      editingId = mb.id;
+      document.getElementById('buildTitle').textContent = `내 빌드: ${mb.name}`;
+    }
+  } else if (sp.get('p')) {
+    /* 주소가 손상됐거나 옛 부품 id가 섞여 있으면 그 칸만 조용히 비운다 (setSel이 걸러냄) */
+    for (const pair of sp.get('p').split(',')) {
+      const [cat, id] = pair.split(':');
+      setSel(cat, id);
+    }
+  }
+  document.getElementById('adSide').innerHTML = App.adSlot('side');
+  document.getElementById('adBuilder').innerHTML = App.adSlot('infeed');
+  render();
+});
+</script>
+</body>
+</html>
